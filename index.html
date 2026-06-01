@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>صالح Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --b:#1d6fff;--bl:#4d8fff;--bg:#f4f8ff;--card:#fff;
+  --border:#dce8ff;--txt:#0d1b3e;--sub:#6b7ea8;
+  --green:#12b76a;--red:#f04438;
+}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden}
+
+/* ── SITE RENDER AREA ── */
+#siteFrame{min-height:100vh;width:100%}
+
+/* ── AI CHAT BUTTON ── */
+.ai-fab{
+  position:fixed;bottom:24px;left:24px;z-index:9000;
+  width:58px;height:58px;border-radius:50%;
+  background:linear-gradient(135deg,var(--b),var(--bl));
+  border:none;cursor:pointer;
+  box-shadow:0 6px 28px rgba(29,111,255,0.45);
+  display:flex;align-items:center;justify-content:center;
+  font-size:26px;transition:transform .2s;
+  animation:pulse 2.5s infinite;
+}
+.ai-fab:hover{transform:scale(1.1)}
+@keyframes pulse{0%,100%{box-shadow:0 6px 28px rgba(29,111,255,0.45)}50%{box-shadow:0 6px 40px rgba(29,111,255,0.7)}}
+
+/* ── AI PANEL ── */
+.ai-panel{
+  position:fixed;bottom:0;left:0;right:0;
+  height:0;z-index:8999;
+  background:#0d1b3e;
+  border-radius:28px 28px 0 0;
+  transition:height .4s cubic-bezier(.25,.8,.25,1);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+.ai-panel.open{height:85vh}
+
+.ai-panel-head{
+  padding:18px 20px 14px;
+  background:linear-gradient(135deg,#0a1628,#0d1b3e);
+  border-bottom:1px solid rgba(255,255,255,0.07);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.ai-panel-head h3{
+  color:#fff;font-size:15px;font-weight:900;
+  display:flex;align-items:center;gap:8px;
+}
+.ai-status-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 8px var(--green);
+  animation:blink 2s infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.btn-close-ai{
+  background:rgba(255,255,255,0.1);border:none;
+  color:#fff;width:34px;height:34px;border-radius:50%;
+  cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;
+}
+
+/* MESSAGES */
+.ai-messages{
+  flex:1;overflow-y:auto;padding:16px;
+  display:flex;flex-direction:column;gap:12px;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.1) transparent;
+}
+.msg{display:flex;gap:10px;align-items:flex-start;animation:msgIn .25s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse}
+.msg-avatar{
+  width:32px;height:32px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+}
+.msg.ai .msg-avatar{background:linear-gradient(135deg,var(--b),var(--bl))}
+.msg.user .msg-avatar{background:rgba(255,255,255,0.15);color:#fff;font-size:13px;font-weight:700}
+.msg-bubble{
+  max-width:82%;padding:11px 14px;border-radius:16px;
+  font-size:13px;line-height:1.6;
+}
+.msg.ai .msg-bubble{
+  background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.9);
+  border-radius:4px 16px 16px 16px;
+}
+.msg.user .msg-bubble{
+  background:linear-gradient(135deg,var(--b),var(--bl));color:#fff;
+  border-radius:16px 4px 16px 16px;
+}
+.msg-time{font-size:10px;opacity:.45;margin-top:4px}
+
+/* TYPING INDICATOR */
+.typing-bubble{
+  background:rgba(255,255,255,0.08);padding:12px 16px;
+  border-radius:4px 16px 16px 16px;display:flex;gap:5px;align-items:center;
+}
+.typing-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.5);animation:typing .9s infinite}
+.typing-dot:nth-child(2){animation-delay:.15s}
+.typing-dot:nth-child(3){animation-delay:.3s}
+@keyframes typing{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+/* QUICK COMMANDS */
+.quick-cmds{
+  padding:10px 16px;
+  display:flex;gap:7px;overflow-x:auto;flex-shrink:0;
+  scrollbar-width:none;border-top:1px solid rgba(255,255,255,0.06);
+}
+.quick-cmds::-webkit-scrollbar{display:none}
+.qcmd{
+  background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);
+  color:rgba(255,255,255,0.8);padding:7px 13px;border-radius:50px;
+  font-family:'Cairo',sans-serif;font-size:12px;font-weight:600;
+  cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0;
+}
+.qcmd:hover{background:rgba(29,111,255,0.3);border-color:var(--bl);color:#fff}
+
+/* INPUT */
+.ai-input-area{
+  padding:14px 16px;
+  background:rgba(0,0,0,0.2);
+  border-top:1px solid rgba(255,255,255,0.07);
+  flex-shrink:0;
+}
+.ai-input-row{display:flex;gap:10px;align-items:flex-end}
+.ai-textarea{
+  flex:1;background:rgba(255,255,255,0.08);
+  border:1.5px solid rgba(255,255,255,0.12);
+  border-radius:16px;padding:11px 14px;
+  color:#fff;font-family:'Cairo',sans-serif;font-size:14px;
+  outline:none;resize:none;max-height:100px;min-height:44px;
+  transition:border .2s;line-height:1.5;
+}
+.ai-textarea:focus{border-color:rgba(29,111,255,0.6)}
+.ai-textarea::placeholder{color:rgba(255,255,255,0.3)}
+.btn-send{
+  width:44px;height:44px;background:var(--b);
+  border:none;border-radius:50%;cursor:pointer;
+  color:#fff;font-size:20px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;box-shadow:0 4px 14px rgba(29,111,255,0.4);
+}
+.btn-send:hover{background:#1557e0;transform:scale(1.07)}
+.btn-send:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;top:18px;right:18px;z-index:9999;
+  background:#fff;border:1.5px solid var(--border);
+  border-radius:14px;padding:12px 18px;
+  font-size:13px;font-weight:700;
+  transform:translateX(130%);transition:transform .3s;
+  box-shadow:0 8px 24px rgba(29,111,255,0.1);max-width:280px;
+}
+.toast.on{transform:translateX(0)}
+.toast.ok{border-color:#86efac;color:var(--green)}
+.toast.err{border-color:#fca5a5;color:var(--red)}
+.toast.info{border-color:var(--bl);color:var(--b)}
+
+/* ── DEFAULT SITE STYLES (injected into siteFrame) ── */
+</style>
+</head>
+<body>
+
+<!-- SITE RENDER AREA -->
+<div id="siteFrame"></div>
+
+<!-- AI FAB -->
+<button class="ai-fab" id="aiFab" onclick="toggleAI()" title="المساعد الذكي">🤖</button>
+
+<!-- AI PANEL -->
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-panel-head">
+    <h3>
+      <div class="ai-status-dot"></div>
+      مساعد صالح Pro الذكي
+    </h3>
+    <button class="btn-close-ai" onclick="toggleAI()">✕</button>
+  </div>
+
+  <div class="ai-messages" id="aiMessages"></div>
+
+  <div class="quick-cmds" id="quickCmds">
+    <button class="qcmd" onclick="sendQuick(this.textContent)">🎨 غير الألوان للداكن</button>
+    <button class="qcmd" onclick="sendQuick(this.textContent)">➕ أضف قسم جديد</button>
+    <button class="qcmd" onclick="sendQuick(this.textContent)">🗑 احذف آخر قسم</button>
+    <button class="qcmd" onclick="sendQuick(this.textContent)">📝 غير العنوان الرئيسي</button>
+    <button class="qcmd" onclick="sendQuick(this.textContent)">🔵 غير اللون الأزرق لأخضر</button>
+    <button class="qcmd" onclick="sendQuick(this.textContent)">📱 أضف فيديو جديد</button>
+    <button class="qcmd" onclick="sendQuick(this.textContent)">💰 أضف منتج للمتجر</button>
+    <button class="qcmd" onclick="sendQuick(this.textContent)">🔤 كبّر حجم الخط</button>
+    <button class="qcmd" onclick="sendQuick(this.textContent)">📐 زيد المسافات</button>
+    <button class="qcmd" onclick="sendQuick(this.textContent)">⬜ غير الخلفية لأبيض نقي</button>
+  </div>
+
+  <div class="ai-input-area">
+    <div class="ai-input-row">
+      <textarea class="ai-textarea" id="aiInput" placeholder="اكتب أي شيء تريد تغييره أو إضافته..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"
+        oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'"></textarea>
+      <button class="btn-send" id="sendBtn" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// SITE STATE — the entire site as JSON
+// ═══════════════════════════════════════════════
+let siteState = JSON.parse(localStorage.getItem('sp_site') || 'null') || {
+  meta: {
+    title: "صالح Pro",
+    logoName: "صالح",
+    logoPro: "Pro",
+    favicon: "🎓"
+  },
+  theme: {
+    primaryColor: "#1d6fff",
+    primaryLight: "#4d8fff",
+    bgColor: "#f4f8ff",
+    cardColor: "#ffffff",
+    borderColor: "#dce8ff",
+    textColor: "#0d1b3e",
+    subColor: "#6b7ea8",
+    heroGradient: ["#1d6fff","#4d8fff"],
+    borderRadius: "18px",
+    fontSize: "14px",
+    fontFamily: "Cairo"
+  },
+  sections: [
+    {
+      id: "hero",
+      type: "hero",
+      visible: true,
+      data: {
+        badge: "🎓 كورس التجارة الإلكترونية",
+        title: "تعلّم وابدأ مشروعك\nمن أول يوم",
+        subtitle: "كورس عربي كامل يأخذك من الصفر لأول طلب",
+        showUnlock: true,
+        unlockTitle: "🔑 فعّل الكورس",
+        unlockSub: "اكتب كود الكرت وادخل الكورس فوراً"
+      }
+    },
+    {
+      id: "course",
+      type: "videoGrid",
+      visible: true,
+      data: {
+        title: "دروس الكورس",
+        icon: "🎬",
+        lockedMessage: "🔒 الكورس مقفل — اشترِ كرت التفعيل",
+        videos: [
+          {id:1, title:"مقدمة الكورس والخطة الكاملة", desc:"نظرة عامة على الكورس.", dur:"12 دقيقة", free:true, yt:""},
+          {id:2, title:"كيف تختار منتجك الأول", desc:"معايير اختيار المنتج الرابح.", dur:"20 دقيقة", free:false, yt:""},
+          {id:3, title:"إنشاء متجرك الإلكتروني", desc:"بناء المتجر خطوة بخطوة.", dur:"33 دقيقة", free:false, yt:""},
+          {id:4, title:"تصوير المنتجات بالهاتف", desc:"تقنيات الإضاءة الاحترافية.", dur:"25 دقيقة", free:false, yt:""},
+          {id:5, title:"كتابة وصف المنتج الجذاب", desc:"كيف تكتب وصفاً يبيع.", dur:"18 دقيقة", free:false, yt:""},
+          {id:6, title:"إعلانات تيك توك", desc:"حملة ناجحة على TikTok.", dur:"38 دقيقة", free:false, yt:""},
+          {id:7, title:"إعلانات إنستغرام وميتا", desc:"استراتيجية الإعلانات المدفوعة.", dur:"35 دقيقة", free:false, yt:""},
+          {id:8, title:"التعامل مع الزبائن والشحن", desc:"إدارة الطلبات باحترافية.", dur:"22 دقيقة", free:false, yt:""},
+          {id:9, title:"توسيع المشروع وزيادة الأرباح", desc:"استراتيجيات التوسع والنمو.", dur:"28 دقيقة", free:false, yt:""}
+        ]
+      }
+    },
+    {
+      id: "store",
+      type: "productGrid",
+      visible: true,
+      data: {
+        title: "أدوات التصوير الاحترافي",
+        icon: "📦",
+        products: [
+          {id:1, name:"خلفية تصوير بيضاء", desc:"ورق خلفية 50×70 سم", price:"25", icon:"⬜"},
+          {id:2, name:"إضاءة LED حلقية", desc:"إضاءة مع حامل قابل للتعديل", price:"180", icon:"💡"},
+          {id:3, name:"خلفية قماش رمادي", desc:"قماش ناعم للمنتجات", price:"45", icon:"🎨"},
+          {id:4, name:"طاولة تصوير مضغوطة", desc:"طاولة قابلة للطي مع خلفية", price:"120", icon:"🪞"},
+          {id:5, name:"حامل هاتف 360°", desc:"يدور بالكامل لأي زاوية", price:"35", icon:"📱"},
+          {id:6, name:"ريموت تصوير بلوتوث", desc:"تحكم عن بعد iOS و Android", price:"22", icon:"📷"}
+        ]
+      }
+    }
+  ],
+  codes: []
+};
+
+let unlocked = localStorage.getItem('sp_unlocked') === '1';
+let aiOpen = false;
+let sending = false;
+let conversationHistory = [];
+
+// ═══════════════════════════════════════════════
+// RENDER ENGINE
+// ═══════════════════════════════════════════════
+function renderSite() {
+  const s = siteState;
+  document.title = s.meta.title;
+
+  const css = `
+    <style>
+    :root {
+      --b:${s.theme.primaryColor};
+      --bl:${s.theme.primaryLight};
+      --bg:${s.theme.bgColor};
+      --card:${s.theme.cardColor};
+      --border:${s.theme.borderColor};
+      --txt:${s.theme.textColor};
+      --sub:${s.theme.subColor};
+      --r:${s.theme.borderRadius};
+      --fs:${s.theme.fontSize};
+      --green:#12b76a;--red:#f04438;
+    }
+    #siteFrame * { font-family:'Cairo',sans-serif; box-sizing:border-box; }
+    #siteFrame { background:var(--bg); min-height:100vh; }
+
+    /* HEADER */
+    .sf-header { background:var(--card); border-bottom:1px solid var(--border); padding:16px 20px; display:flex; align-items:center; justify-content:center; position:sticky; top:0; z-index:50; box-shadow:0 2px 16px rgba(0,0,0,0.06); }
+    .sf-logo { font-size:clamp(20px,5vw,28px); font-weight:900; }
+    .sf-logo-name { color:var(--txt); }
+    .sf-logo-pro { color:var(--b); }
+
+    /* TABS */
+    .sf-tabs-wrap { max-width:900px; margin:0 auto; padding:0 14px; }
+    .sf-tabs { display:flex; gap:6px; background:var(--card); border:1.5px solid var(--border); border-radius:16px; padding:6px; margin-bottom:20px; box-shadow:0 2px 10px rgba(0,0,0,0.04); }
+    .sf-tab { flex:1; background:transparent; border:none; padding:11px 8px; border-radius:11px; font-family:'Cairo',sans-serif; font-size:13px; font-weight:700; color:var(--sub); cursor:pointer; transition:all .22s; display:flex; align-items:center; justify-content:center; gap:6px; }
+    .sf-tab.on { background:var(--b); color:#fff; box-shadow:0 4px 14px rgba(0,0,0,0.15); }
+    .sf-tc { display:none; } .sf-tc.on { display:block; }
+
+    /* SECTION WRAPPER */
+    .sf-section { max-width:900px; margin:0 auto; padding:0 14px 24px; }
+    .sf-sec-h { font-size:17px; font-weight:900; margin-bottom:16px; display:flex; align-items:center; gap:8px; color:var(--txt); }
+    .sf-sec-h span { color:var(--b); }
+
+    /* HERO */
+    .sf-hero { background:linear-gradient(160deg,${s.theme.heroGradient[0]} 0%,${s.theme.heroGradient[1]} 60%,#a8c8ff 100%); padding:44px 20px 74px; text-align:center; position:relative; overflow:hidden; }
+    .sf-hero::after { content:''; position:absolute; bottom:-2px; left:0; right:0; height:52px; background:var(--bg); border-radius:50% 50% 0 0/80% 80% 0 0; }
+    .sf-hero-badge { display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.2); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.35); color:#fff; padding:6px 16px; border-radius:50px; font-size:12px; font-weight:700; margin-bottom:18px; }
+    .sf-hero h1 { font-size:clamp(20px,5.5vw,38px); font-weight:900; color:#fff; line-height:1.3; margin-bottom:10px; white-space:pre-line; }
+    .sf-hero p { color:rgba(255,255,255,0.82); font-size:14px; max-width:380px; margin:0 auto 26px; }
+    .sf-unlock { background:#fff; border:1.5px solid var(--border); border-radius:22px; padding:22px 18px; max-width:420px; margin:0 auto; box-shadow:0 12px 36px rgba(0,0,0,0.1); position:relative; z-index:1; }
+    .sf-unlock h3 { font-size:14px; font-weight:900; color:var(--b); margin-bottom:4px; }
+    .sf-unlock p { font-size:12px; color:var(--sub); margin-bottom:14px; }
+    .sf-code-row { display:flex; gap:8px; }
+    .sf-code-row input { flex:1; background:#f0f6ff; border:1.5px solid var(--border); border-radius:12px; padding:12px 13px; font-family:'Cairo',sans-serif; font-size:14px; font-weight:700; letter-spacing:3px; text-align:center; outline:none; color:var(--txt); text-transform:uppercase; }
+    .sf-code-row input::placeholder { letter-spacing:1px; font-weight:400; color:#b0bdd9; font-size:12px; }
+    .sf-btn-unlock { background:var(--b); color:#fff; border:none; border-radius:12px; padding:12px 18px; font-family:'Cairo',sans-serif; font-size:13px; font-weight:900; cursor:pointer; }
+    .sf-ustat { margin-top:10px; font-size:12px; font-weight:700; min-height:16px; text-align:center; }
+    .sf-ustat.ok{color:var(--green)}.sf-ustat.err{color:var(--red)}.sf-ustat.wait{color:var(--b)}
+
+    /* VIDEO GRID */
+    .sf-vgrid { display:grid; grid-template-columns:repeat(2,1fr); gap:11px; }
+    .sf-vcard { background:var(--card); border:1.5px solid var(--border); border-radius:var(--r); overflow:hidden; cursor:pointer; transition:transform .18s,box-shadow .18s; }
+    .sf-vcard:hover { box-shadow:0 8px 28px rgba(0,0,0,0.1); border-color:var(--bl); transform:translateY(-2px); }
+    .sf-vthumb { width:100%; height:120px; position:relative; overflow:hidden; background:linear-gradient(135deg,#dceeff,#a8c8ff,#e8f2ff,#c0d8ff); display:flex; align-items:center; justify-content:center; }
+    .sf-vthumb::before { content:''; position:absolute; width:80px; height:80px; background:radial-gradient(circle,rgba(29,111,255,.3),transparent 70%); top:10px; right:15px; filter:blur(18px); border-radius:50%; }
+    .sf-vthumb::after { content:''; position:absolute; width:60px; height:60px; background:radial-gradient(circle,rgba(255,255,255,.5),transparent 70%); bottom:8px; left:10px; filter:blur(14px); border-radius:50%; }
+    .sf-vnum { position:absolute; font-size:52px; font-weight:900; color:rgba(29,111,255,.09); left:50%; top:50%; transform:translate(-50%,-50%); letter-spacing:-2px; }
+    .sf-lock-ic { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; z-index:2; }
+    .sf-lock-ic svg { width:28px; height:28px; opacity:.5; filter:drop-shadow(0 2px 6px rgba(29,111,255,.3)); }
+    .sf-play { position:absolute; z-index:2; width:44px; height:44px; background:rgba(29,111,255,.92); border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(29,111,255,.4); }
+    .sf-free-dot { position:absolute; top:9px; right:9px; z-index:3; background:var(--green); color:#fff; font-size:10px; font-weight:700; padding:3px 9px; border-radius:50px; }
+    .sf-vbody { padding:11px 12px 13px; }
+    .sf-vep { font-size:10px; color:var(--b); font-weight:700; margin-bottom:3px; letter-spacing:.5px; }
+    .sf-vtitle { font-size:13px; font-weight:700; color:var(--txt); line-height:1.4; margin-bottom:6px; }
+    .sf-vdur { font-size:11px; color:var(--sub); display:flex; align-items:center; gap:4px; }
+    .sf-locked-note { background:linear-gradient(135deg,#f0f6ff,#dceeff); border:1.5px solid var(--border); border-radius:16px; padding:18px; text-align:center; margin-bottom:18px; }
+    .sf-locked-note h3 { font-size:15px; font-weight:900; color:var(--b); margin-bottom:5px; }
+    .sf-locked-note p { font-size:12px; color:var(--sub); }
+
+    /* PRODUCT GRID */
+    .sf-pgrid { display:grid; grid-template-columns:repeat(2,1fr); gap:11px; }
+    .sf-pcard { background:var(--card); border:1.5px solid var(--border); border-radius:var(--r); overflow:hidden; transition:transform .18s,box-shadow .18s; }
+    .sf-pcard:hover { box-shadow:0 8px 28px rgba(0,0,0,0.1); transform:translateY(-2px); }
+    .sf-pimg { width:100%; height:100px; background:linear-gradient(135deg,#f0f6ff,#dceeff); display:flex; align-items:center; justify-content:center; font-size:44px; }
+    .sf-pbody { padding:11px 12px; }
+    .sf-pname { font-size:13px; font-weight:700; color:var(--txt); margin-bottom:4px; }
+    .sf-pdesc { font-size:11px; color:var(--sub); margin-bottom:10px; line-height:1.5; }
+    .sf-pfoot { display:flex; align-items:center; justify-content:space-between; }
+    .sf-pprice { font-size:17px; font-weight:900; color:var(--b); }
+    .sf-pprice small { font-size:10px; color:var(--sub); font-weight:400; }
+    .sf-btn-buy { background:var(--b); color:#fff; border:none; border-radius:9px; padding:7px 13px; font-family:'Cairo',sans-serif; font-size:12px; font-weight:900; cursor:pointer; }
+
+    /* CUSTOM SECTION */
+    .sf-custom { background:var(--card); border:1.5px solid var(--border); border-radius:var(--r); padding:24px 20px; margin-bottom:16px; }
+    .sf-custom h2 { font-size:18px; font-weight:900; color:var(--txt); margin-bottom:10px; }
+    .sf-custom p { font-size:14px; color:var(--sub); line-height:1.7; }
+
+    /* BANNER SECTION */
+    .sf-banner { border-radius:var(--r); padding:28px 20px; text-align:center; margin-bottom:16px; }
+    .sf-banner h2 { font-size:20px; font-weight:900; margin-bottom:8px; }
+    .sf-banner p { font-size:14px; opacity:.85; line-height:1.6; }
+
+    /* STATS SECTION */
+    .sf-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px; }
+    .sf-stat { background:var(--card); border:1.5px solid var(--border); border-radius:var(--r); padding:18px; text-align:center; }
+    .sf-stat-n { font-size:28px; font-weight:900; color:var(--b); }
+    .sf-stat-l { font-size:12px; color:var(--sub); margin-top:4px; }
+
+    /* FAQ SECTION */
+    .sf-faq-item { background:var(--card); border:1.5px solid var(--border); border-radius:14px; padding:16px 18px; margin-bottom:10px; cursor:pointer; }
+    .sf-faq-q { font-size:14px; font-weight:700; color:var(--txt); display:flex; justify-content:space-between; align-items:center; }
+    .sf-faq-a { font-size:13px; color:var(--sub); margin-top:10px; line-height:1.6; display:none; }
+    .sf-faq-item.open .sf-faq-a { display:block; }
+
+    /* FOOTER */
+    .sf-footer { text-align:center; padding:30px 20px 120px; color:var(--sub); font-size:12px; border-top:1px solid var(--border); margin-top:20px; }
+
+    /* VIDEO MODAL */
+    .sf-modal { display:none; position:fixed; inset:0; background:rgba(10,20,50,.88); z-index:500; align-items:flex-end; justify-content:center; }
+    .sf-modal.on { display:flex; }
+    .sf-mbox { background:#fff; border-radius:24px 24px 0 0; width:100%; max-width:680px; overflow:hidden; animation:sfSlide .3s ease; position:relative; }
+    @keyframes sfSlide { from{transform:translateY(100%)} to{transform:translateY(0)} }
+    .sf-mclose { position:absolute; top:14px; left:14px; width:34px; height:34px; background:rgba(0,0,0,.12); border:none; border-radius:50%; color:#333; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:10; }
+    .sf-mvid { width:100%; height:220px; background:#000; display:flex; align-items:center; justify-content:center; }
+    .sf-mvid iframe { width:100%; height:100%; border:none; }
+    .sf-minfo { padding:18px; }
+    .sf-minfo h3 { font-size:16px; font-weight:900; color:var(--txt); margin-bottom:6px; }
+    .sf-minfo p { font-size:13px; color:var(--sub); line-height:1.6; }
+    </style>
+  `;
+
+  // Build tabs from sections
+  const tabSections = s.sections.filter(sec => sec.visible && ['videoGrid','productGrid','custom','faq','stats','banner'].includes(sec.type));
+  const alwaysSections = s.sections.filter(sec => sec.visible && ['hero'].includes(sec.type));
+
+  let tabsHTML = '';
+  let tabContentsHTML = '';
+
+  if (tabSections.length > 0) {
+    tabsHTML = `<div class="sf-tabs-wrap" style="padding-top:20px">
+      <div class="sf-tabs">
+        ${tabSections.map((sec,i)=>`<button class="sf-tab${i===0?' on':''}" onclick="sfSwitchTab('${sec.id}',this)">${sec.data.icon||'📄'} ${sec.data.title||sec.id}</button>`).join('')}
+      </div>
+      ${tabSections.map((sec,i)=>`<div id="sftc-${sec.id}" class="sf-tc${i===0?' on':''}">${renderSection(sec)}</div>`).join('')}
+    </div>`;
+  }
+
+  const html = css + `
+    <!-- HEADER -->
+    <header class="sf-header">
+      <div class="sf-logo">
+        <span class="sf-logo-name">${s.meta.logoName}</span>
+        <span class="sf-logo-pro"> ${s.meta.logoPro}</span>
+      </div>
+    </header>
+
+    <!-- ALWAYS-VISIBLE SECTIONS -->
+    ${alwaysSections.map(sec=>renderSection(sec)).join('')}
+
+    <!-- TABBED SECTIONS -->
+    ${tabsHTML}
+
+    <!-- FOOTER -->
+    <footer class="sf-footer">
+      <p>© 2025 ${s.meta.logoName} ${s.meta.logoPro} • جميع الحقوق محفوظة</p>
+    </footer>
+
+    <!-- VIDEO MODAL -->
+    <div class="sf-modal" id="sfModal">
+      <div class="sf-mbox">
+        <button class="sf-mclose" onclick="sfCloseVid()">✕</button>
+        <div class="sf-mvid" id="sfMvid"></div>
+        <div class="sf-minfo"><h3 id="sfMtitle"></h3><p id="sfMdesc"></p></div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('siteFrame').innerHTML = html;
+}
+
+function renderSection(sec) {
+  const s = siteState;
+  switch(sec.type) {
+
+    case 'hero':
+      return `<div class="sf-hero">
+        <div class="sf-hero-badge">${sec.data.badge}</div>
+        <h1>${sec.data.title}</h1>
+        <p>${sec.data.subtitle}</p>
+        ${sec.data.showUnlock ? `
+        <div class="sf-unlock">
+          <h3>${sec.data.unlockTitle}</h3>
+          <p>${sec.data.unlockSub}</p>
+          <div class="sf-code-row">
+            <input type="text" id="sfCodeInput" placeholder="XXXX-XXXX-XXXX" maxlength="20"/>
+            <button class="sf-btn-unlock" onclick="sfSubmitCode()">تفعيل</button>
+          </div>
+          <div class="sf-ustat" id="sfUstat"></div>
+        </div>` : ''}
+      </div>`;
+
+    case 'videoGrid': {
+      const vids = sec.data.videos || [];
+      return `<div class="sf-section">
+        <div class="sf-sec-h">${sec.data.icon||'🎬'} <span>${sec.data.title}</span></div>
+        ${!unlocked ? `<div class="sf-locked-note"><h3>🔒 الكورس مقفل</h3><p>${sec.data.lockedMessage||'فعّل الكودلفتح الكورس'}</p></div>` : ''}
+        <div class="sf-vgrid">
+          ${vids.map(v=>{
+            const open = v.free || unlocked;
+            return `<div class="sf-vcard" onclick="${open?`sfPlayVideo('${sec.id}',${v.id})`:'sfLockMsg()'}">
+              <div class="sf-vthumb">
+                <div class="sf-vnum">${String(v.id).padStart(2,'0')}</div>
+                ${v.free?'<div class="sf-free-dot">مجاني</div>':''}
+                ${!open?`<div class="sf-lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#1d6fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>`:''}
+                ${open?`<div class="sf-play"><span style="color:#fff;font-size:16px;margin-right:-2px">▶</span></div>`:''}
+              </div>
+              <div class="sf-vbody">
+                <div class="sf-vep">الدرس ${v.id}</div>
+                <div class="sf-vtitle">${v.title}</div>
+                <div class="sf-vdur">🕐 ${v.dur}</div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    }
+
+    case 'productGrid': {
+      const prods = sec.data.products || [];
+      return `<div class="sf-section">
+        <div class="sf-sec-h">${sec.data.icon||'📦'} <span>${sec.data.title}</span></div>
+        <div class="sf-pgrid">
+          ${prods.map(p=>`
+            <div class="sf-pcard">
+              <div class="sf-pimg">${p.icon}</div>
+              <div class="sf-pbody">
+                <div class="sf-pname">${p.name}</div>
+                <div class="sf-pdesc">${p.desc}</div>
+                <div class="sf-pfoot">
+                  <div class="sf-pprice">${p.price} <small>ر.س</small></div>
+                  <button class="sf-btn-buy" onclick="sfBuy('${p.name}')">طلب الآن</button>
+                </div>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+    }
+
+    case 'custom':
+      return `<div class="sf-section">
+        <div class="sf-custom">
+          <h2>${sec.data.title||'قسم جديد'}</h2>
+          <p>${sec.data.content||'محتوى القسم'}</p>
+        </div>
+      </div>`;
+
+    case 'banner':
+      return `<div class="sf-section">
+        <div class="sf-banner" style="background:linear-gradient(135deg,${sec.data.color1||'#1d6fff'},${sec.data.color2||'#4d8fff'});color:${sec.data.textColor||'#fff'}">
+          <h2>${sec.data.title||'بانر'}</h2>
+          <p>${sec.data.subtitle||''}</p>
+        </div>
+      </div>`;
+
+    case 'stats':
+      return `<div class="sf-section">
+        <div class="sf-sec-h">${sec.data.icon||'📊'} <span>${sec.data.title}</span></div>
+        <div class="sf-stats">
+          ${(sec.data.stats||[]).map(st=>`
+            <div class="sf-stat">
+              <div class="sf-stat-n">${st.number}</div>
+              <div class="sf-stat-l">${st.label}</div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+
+    case 'faq':
+      return `<div class="sf-section">
+        <div class="sf-sec-h">${sec.data.icon||'❓'} <span>${sec.data.title}</span></div>
+        ${(sec.data.items||[]).map(item=>`
+          <div class="sf-faq-item" onclick="this.classList.toggle('open')">
+            <div class="sf-faq-q">${item.q} <span>+</span></div>
+            <div class="sf-faq-a">${item.a}</div>
+          </div>`).join('')}
+      </div>`;
+
+    default:
+      return '';
+  }
+}
+
+// ─── SITE INTERACTIONS ───
+window.sfSwitchTab = function(id, btn) {
+  document.querySelectorAll('.sf-tc').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.sf-tab').forEach(x=>x.classList.remove('on'));
+  const el = document.getElementById('sftc-'+id);
+  if(el) el.classList.add('on');
+  btn.classList.add('on');
+};
+
+window.sfPlayVideo = function(secId, vidId) {
+  const sec = siteState.sections.find(s=>s.id===secId);
+  if(!sec) return;
+  const v = sec.data.videos.find(x=>x.id===vidId);
+  if(!v) return;
+  document.getElementById('sfMtitle').textContent = v.title;
+  document.getElementById('sfMdesc').textContent = v.desc;
+  const area = document.getElementById('sfMvid');
+  area.innerHTML = v.yt
+    ? `<iframe src="https://www.youtube.com/embed/${v.yt}?autoplay=1" allowfullscreen style="width:100%;height:100%;border:none"></iframe>`
+    : `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#aaa;height:100%;text-align:center;padding:20px"><span style="font-size:42px">🎬</span><p style="font-size:13px;font-weight:600;color:#0d1b3e">${v.title}</p><small style="font-size:11px">أضف رابط YouTube عبر المساعد الذكي</small></div>`;
+  document.getElementById('sfModal').classList.add('on');
+};
+
+window.sfCloseVid = function() {
+  document.getElementById('sfModal').classList.remove('on');
+  document.getElementById('sfMvid').innerHTML = '';
+};
+
+window.sfLockMsg = function() {
+  toast('🔒 فعّل الكورس أولاً','err');
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+
+window.sfBuy = function(name) {
+  toast(`✅ "${name}" — سيتم التواصل معك`,'ok');
+};
+
+window.sfSubmitCode = function() {
+  const raw = document.getElementById('sfCodeInput').value.trim().toUpperCase().replace(/\s/g,'');
+  const el = document.getElementById('sfUstat');
+  if(raw.length < 4) { el.className='sf-ustat err'; el.textContent='⚠️ أدخل الكود كاملاً'; return; }
+  const found = siteState.codes.find(c=>c.code===raw);
+  if(!found) { el.className='sf-ustat err'; el.textContent='❌ الكود غير موجود'; return; }
+  if(found.status==='approved') {
+    unlocked = true; localStorage.setItem('sp_unlocked','1');
+    el.className='sf-ustat ok'; el.textContent='✅ تم التفعيل! مرحباً بك 🎉';
+    renderSite(); toast('🎉 الكورس مفتوح!','ok'); return;
+  }
+  if(found.status==='rejected') { el.className='sf-ustat err'; el.textContent='❌ الكود مرفوض'; return; }
+  found.status = 'pending'; found.sentAt = new Date().toLocaleString('ar-EG');
+  saveSite();
+  el.className='sf-ustat wait'; el.textContent='⏳ تم الإرسال — انتظر موافقة المشرف';
+};
+
+// ═══════════════════════════════════════════════
+// AI ASSISTANT
+// ═══════════════════════════════════════════════
+function toggleAI() {
+  aiOpen = !aiOpen;
+  document.getElementById('aiPanel').classList.toggle('open', aiOpen);
+  if(aiOpen && document.getElementById('aiMessages').children.length === 0) {
+    addMsg('ai', `مرحباً! أنا مساعدك الذكي لموقع **${siteState.meta.logoName} ${siteState.meta.logoPro}** 🚀
+
+أقدر أساعدك في أي شيء:
+• 🎨 **الألوان والتصميم** — غير أي لون تريده
+• ➕ **إضافة أقسام** — فيديوهات، منتجات، إحصائيات، أسئلة شائعة، بانرات
+• 🗑 **حذف أقسام** — احذف أي قسم لا تريده
+• ✏️ **تعديل المحتوى** — عناوين، أسعار، أوصاف
+• 📐 **الشكل والمساحات** — حجم الخط، الزوايا، الحشو
+• 🔑 **الأكواد** — أضف كود تفعيل أو وافق على طلب
+
+اكتب ما تريد وأنا أنفذه فوراً! ✨`);
+  }
+}
+
+function addMsg(role, text) {
+  const msgs = document.getElementById('aiMessages');
+  const time = new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-avatar">${role==='ai'?'🤖':'أنا'}</div>
+    <div>
+      <div class="msg-bubble">${text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}</div>
+      <div class="msg-time">${time}</div>
+    </div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('aiMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typingIndicator';
+  div.innerHTML = `<div class="msg-avatar">🤖</div><div class="typing-bubble"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingIndicator');
+  if(t) t.remove();
+}
+
+function sendQuick(text) {
+  document.getElementById('aiInput').value = text;
+  sendMsg();
+}
+
+async function sendMsg() {
+  const input = document.getElementById('aiInput');
+  const text = input.value.trim();
+  if(!text || sending) return;
+
+  addMsg('user', text);
+  conversationHistory.push({role:'user', content:text});
+  input.value = '';
+  input.style.height = 'auto';
+
+  sending = true;
+  document.getElementById('sendBtn').disabled = true;
+  showTyping();
+
+  const systemPrompt = `أنت مساعد ذكي خبير في تعديل مواقع الويب. أنت متكامل مع موقع "صالح Pro" للكورسات الإلكترونية.
+
+حالة الموقع الحالية:
+${JSON.stringify(siteState, null, 2)}
+
+مهمتك: فهم طلب المستخدم بالعربي العامية أو الفصحى وتنفيذه على الموقع.
+
+يجب أن تردّ بـ JSON فقط بهذا الشكل:
+{
+  "reply": "رسالة للمستخدم تشرح ما فعلته بالعربي، استخدم إيموجي",
+  "actions": [
+    // أي مجموعة من هذه الأكشن:
+
+    // تغيير ثيم
+    {"type":"theme","key":"primaryColor","value":"#22c55e"},
+    {"type":"theme","key":"bgColor","value":"#0a0a0a"},
+    {"type":"theme","key":"heroGradient","value":["#1d6fff","#06b6d4"]},
+    {"type":"theme","key":"borderRadius","value":"8px"},
+    {"type":"theme","key":"fontSize","value":"16px"},
+
+    // تغيير meta
+    {"type":"meta","key":"logoName","value":"صالح"},
+    {"type":"meta","key":"logoPro","value":"Pro"},
+    {"type":"meta","key":"title","value":"صالح Pro"},
+
+    // تغيير محتوى قسم موجود
+    {"type":"updateSection","id":"hero","data":{"badge":"🎓 كورس","title":"عنوان جديد","subtitle":"وصف جديد"}},
+    {"type":"updateSection","id":"course","data":{"title":"عنوان الكورس"}},
+
+    // إضافة فيديو لقسم
+    {"type":"addVideo","sectionId":"course","video":{"id":10,"title":"درس جديد","desc":"وصف الدرس","dur":"15 دقيقة","free":false,"yt":""}},
+
+    // حذف فيديو
+    {"type":"removeVideo","sectionId":"course","videoId":9},
+
+    // تعديل فيديو
+    {"type":"updateVideo","sectionId":"course","videoId":1,"data":{"title":"عنوان جديد","free":true,"yt":"abc123"}},
+
+    // إضافة منتج
+    {"type":"addProduct","sectionId":"store","product":{"id":7,"name":"منتج جديد","desc":"وصف","price":"50","icon":"📦"}},
+
+    // حذف منتج
+    {"type":"removeProduct","sectionId":"store","productId":1},
+
+    // تعديل منتج
+    {"type":"updateProduct","sectionId":"store","productId":1,"data":{"name":"اسم جديد","price":"100"}},
+
+    // إضافة قسم جديد كامل
+    {"type":"addSection","section":{
+      "id":"faq","type":"faq","visible":true,
+      "data":{"title":"أسئلة شائعة","icon":"❓",
+        "items":[{"q":"سؤال؟","a":"جواب"}]
+      }
+    }},
+    {"type":"addSection","section":{
+      "id":"stats1","type":"stats","visible":true,
+      "data":{"title":"إحصائيات","icon":"📊",
+        "stats":[{"number":"500+","label":"طالب"},{"number":"9","label":"درس"},{"number":"100%","label":"عربي"}]
+      }
+    }},
+    {"type":"addSection","section":{
+      "id":"banner1","type":"banner","visible":true,
+      "data":{"title":"انضم الآن","subtitle":"لا تفوّت الفرصة","color1":"#1d6fff","color2":"#06b6d4","textColor":"#fff"}
+    }},
+    {"type":"addSection","section":{
+      "id":"about1","type":"custom","visible":true,
+      "data":{"title":"عن الكورس","icon":"ℹ️","content":"محتوى النص هنا"}
+    }},
+
+    // حذف قسم كامل
+    {"type":"removeSection","id":"store"},
+
+    // إخفاء/إظهار قسم
+    {"type":"toggleSection","id":"store","visible":false},
+
+    // إضافة كود تفعيل
+    {"type":"addCode","code":"XXXX-YYYY-ZZZZ"},
+
+    // الموافقة على كود
+    {"type":"approveCode","code":"XXXX-YYYY-ZZZZ"},
+
+    // رفض كود
+    {"type":"rejectCode","code":"XXXX-YYYY-ZZZZ"}
+  ]
+}
+
+قواعد مهمة:
+- ردّ بـ JSON فقط، لا نص خارجه إطلاقاً
+- افهم العامية الخليجية والعربية
+- كن ذكياً في تفسير الطلبات الغامضة
+- عند الطلب بتغيير لون لاسم لون عربي حوّله لـ hex صحيح
+- "داكن" = خلفية سوداء وألوان داكنة
+- "فاتح" = خلفية بيضاء وألوان فاتحة
+- "احذف" = removeSection أو remove
+- "أضف" = addSection أو add
+- عند إضافة قسم جديد اختر id فريد`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 2000,
+        system: systemPrompt,
+        messages: conversationHistory
+      })
+    });
+
+    const data = await res.json();
+    const raw = data.content.map(c=>c.text||'').join('');
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const result = JSON.parse(clean);
+
+    conversationHistory.push({role:'assistant', content: raw});
+
+    // Execute actions
+    let changed = false;
+    (result.actions||[]).forEach(a => {
+      if(a.type==='theme') {
+        siteState.theme[a.key] = a.value; changed=true;
+      }
+      else if(a.type==='meta') {
+        siteState.meta[a.key] = a.value; changed=true;
+      }
+      else if(a.type==='updateSection') {
+        const sec = siteState.sections.find(s=>s.id===a.id);
+        if(sec) { sec.data = {...sec.data, ...a.data}; changed=true; }
+      }
+      else if(a.type==='addVideo') {
+        const sec = siteState.sections.find(s=>s.id===a.sectionId);
+        if(sec && sec.data.videos) { sec.data.videos.push(a.video); changed=true; }
+      }
+      else if(a.type==='removeVideo') {
+        const sec = siteState.sections.find(s=>s.id===a.sectionId);
+        if(sec && sec.data.videos) { sec.data.videos=sec.data.videos.filter(v=>v.id!==a.videoId); changed=true; }
+      }
+      else if(a.type==='updateVideo') {
+        const sec = siteState.sections.find(s=>s.id===a.sectionId);
+        if(sec && sec.data.videos) {
+          const v = sec.data.videos.find(x=>x.id===a.videoId);
+          if(v) { Object.assign(v,a.data); changed=true; }
+        }
+      }
+      else if(a.type==='addProduct') {
+        const sec = siteState.sections.find(s=>s.id===a.sectionId);
+        if(sec && sec.data.products) { sec.data.products.push(a.product); changed=true; }
+      }
+      else if(a.type==='removeProduct') {
+        const sec = siteState.sections.find(s=>s.id===a.sectionId);
+        if(sec && sec.data.products) { sec.data.products=sec.data.products.filter(p=>p.id!==a.productId); changed=true; }
+      }
+      else if(a.type==='updateProduct') {
+        const sec = siteState.sections.find(s=>s.id===a.sectionId);
+        if(sec && sec.data.products) {
+          const p = sec.data.products.find(x=>x.id===a.productId);
+          if(p) { Object.assign(p,a.data); changed=true; }
+        }
+      }
+      else if(a.type==='addSection') {
+        const exists = siteState.sections.find(s=>s.id===a.section.id);
+        if(!exists) { siteState.sections.push(a.section); changed=true; }
+      }
+      else if(a.type==='removeSection') {
+        siteState.sections = siteState.sections.filter(s=>s.id!==a.id); changed=true;
+      }
+      else if(a.type==='toggleSection') {
+        const sec = siteState.sections.find(s=>s.id===a.id);
+        if(sec) { sec.visible=a.visible; changed=true; }
+      }
+      else if(a.type==='addCode') {
+        siteState.codes.push({code:a.code,status:'new',createdAt:new Date().toLocaleString('ar-EG')});
+        changed=true;
+      }
+      else if(a.type==='approveCode') {
+        const c=siteState.codes.find(x=>x.code===a.code);
+        if(c){c.status='approved';changed=true;}
+      }
+      else if(a.type==='rejectCode') {
+        const c=siteState.codes.find(x=>x.code===a.code);
+        if(c){c.status='rejected';changed=true;}
+      }
+    });
+
+    if(changed) { saveSite(); renderSite(); }
+    removeTyping();
+    addMsg('ai', result.reply || '✅ تم التنفيذ!');
+
+  } catch(e) {
+    removeTyping();
+    addMsg('ai', '❌ حدث خطأ، حاول مرة أخرى');
+    console.error(e);
+  }
+
+  sending = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+// ─── SAVE / LOAD ───
+function saveSite() {
+  localStorage.setItem('sp_site', JSON.stringify(siteState));
+}
+
+// ─── TOAST ───
+function toast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast on ${type}`;
+  setTimeout(()=>t.classList.remove('on'), 3500);
+}
+
+// ─── START ───
+renderSite();
+</script>
+</body>
+</html>
